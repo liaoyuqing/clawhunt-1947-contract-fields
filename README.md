@@ -102,18 +102,22 @@ if result.rowcount != 1:   # 只有一个写事务能命中
 
 ## 5. 状态机
 
+需求原文写的是「**只有 review_pending 状态可修改**」，代码按字面实现：
+
 ```
-合同：review_pending --(全部字段确认，由 DOC-010 定稿接口处理)--> confirmed
+合同：review_pending --(由 DOC-010 定稿接口处理)--> confirmed
       confirmed 状态下所有字段写入 409；GET 仍然 200。
 
-字段：review_pending --PATCH--> edited
-      review_pending/edited --accept--> confirmed
-      review_pending/edited --pick--> edited（并触发重算）
-      confirmed --PATCH/accept/pick--> 409
+字段：只有 review_pending 可以 PATCH / accept / pick。
+      review_pending --PATCH-->  edited
+      review_pending --accept--> confirmed
+      review_pending --pick-->   edited（并触发重算）
+      edited 或 confirmed --任何写入--> 409
 ```
 
-本单只实现字段级状态流转；合同级定稿不在本单范围。
+也就是说：**一次核对里每个字段只走一步**。改完值（`edited`）就不是 `review_pending` 了，再改需要走「重新开启核对」的重置流程（本单范围外，属于 DOC-010/DOC-021）。这是对需求文本的严格解读，若业务上要求「编辑过的字段可以反复改」，只需把 `app/service.py::_assert_field_editable` 的判定改成 `review_state != "confirmed"`，其余代码与测试结构不变。
 
+示例数据里有 `edited` 状态的字段用于演示 409，可在 `app/seed.py` 里构造。
 ## 6. 与 DOC-019 的对接点
 
 PATCH / accept / pick 落库后都会调用 `app/strategy.py::run_recount`：

@@ -90,6 +90,13 @@ def seed_demo(session: Session) -> Contract:
         _field(contract, "notice_period_days", "提前通知天数", "text", "30", "三十日",
                0.9, "review_pending", [], [], 7,
                {"page": 3, "bboxes": [[0.21, 0.58, 0.30, 0.61]], "char_start": 1712, "char_end": 1714}),
+        # 已经人工改过一次的字段：review_state=edited，用来演示「只有 review_pending 可修改」。
+        _field(contract, "payment_terms", "付款方式", "text", "按季度预付", "按季预付",
+               0.74, "edited", [], [
+                   {"value_normalized": "按季度预付", "value_raw": "按季预付", "confidence": 0.74, "source": "ocr"},
+                   {"value_normalized": "按月预付", "value_raw": "按月预付", "confidence": 0.30, "source": "rule"},
+               ], 8,
+               {"page": 3, "bboxes": [[0.21, 0.72, 0.52, 0.75]], "char_start": 1930, "char_end": 1935}),
     ]
 
     confirmed = Contract(

@@ -39,24 +39,44 @@ def test_patch_creates_block_issue_for_new_value(client, auth, contract_id):
     assert [i["code"] for i in after["validation_issues"]] == [i["code"] for i in body["validation_issues"]]
 
 
-def test_patch_clears_issue_when_value_fixed(client, auth, contract_id):
-    """反向：把值改回合法区间后，对应 block 问题必须消失。"""
-    version = find_field(client.get(fields_url(contract_id), headers=auth).json(), "deposit_fen")["version"]
-    raised = client.patch(
-        field_url(contract_id, "deposit_fen"),
-        json={"value": 25000000, "reason": "raise deposit"},
-        headers={**auth, "If-Match": str(version)},
-    )
-    assert raised.status_code == 200
-    assert raised.json()["summary"]["block_issue_count"] == 1
-    new_version = raised.json()["field"]["version"]
+def test_patch_clears_issue_when_value_fixed(client, auth, contract_id, app_env):
+    """反向：字段在被修改前已有 block 问题，一次性改成合法值后该问题必须消失。
 
+    注意：按需求原文「只有 review_pending 可修改」，同一字段改一次后就变 edited 不能再改，
+    所以这里的「修正」指的是一次到位的修改，而不是改了又改。
+    """
+    from sqlalchemy import select
+
+    from app.models import Contract, ContractField
+    from app.strategy import run_recount
+
+    # 先把押金预置成超过总额的值，模拟抽取阶段就抽错、已带 block 问题的场景。
+    with app_env["session_factory"]() as session:
+        field = session.scalar(
+            select(ContractField).where(
+                ContractField.contract_id == contract_id,
+                ContractField.field_key == "deposit_fen",
+            )
+        )
+        field.value_normalized = "25000000"
+        field.value_raw = "25000000"
+        session.commit()
+        # 抽取阶段本身就会跑一次校验：这里补跑，模拟「已带 block 问题的存量合同」。
+        contract = session.get(Contract, contract_id)
+        run_recount(session, contract, trigger="patch", field_key="deposit_fen")
+        session.commit()
+
+    before = client.get(fields_url(contract_id), headers=auth).json()
+    assert "deposit_exceeds_total" in _issue_codes(before, "deposit_fen")
+    assert before["summary"]["block_issue_count"] == 1
+
+    version = find_field(before, "deposit_fen")["version"]
     fixed = client.patch(
         field_url(contract_id, "deposit_fen"),
         json={"value": 7000000, "reason": "restore deposit"},
-        headers={**auth, "If-Match": str(new_version)},
+        headers={**auth, "If-Match": str(version)},
     )
-    assert fixed.status_code == 200
+    assert fixed.status_code == 200, fixed.text
     assert fixed.json()["summary"]["block_issue_count"] == 0
     assert "deposit_exceeds_total" not in _issue_codes(fixed.json(), "deposit_fen")
 

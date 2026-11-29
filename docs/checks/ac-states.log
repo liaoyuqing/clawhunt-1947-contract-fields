@@ -19,8 +19,9 @@ AC3|confirmed 合同 PATCH 返回码|409|409|tests/test_ac3_confirmed_409.py::te
 AC3|confirmed 合同 accept / pick 返回码|409|409|tests/test_ac3_confirmed_409.py::test_confirmed_contract_accept_and_pick_return_409
 AC3|confirmed 合同 GET 返回码（只读不受限）|200|200|tests/test_ac3_confirmed_409.py::test_confirmed_contract_get_still_readable
 AC3|字段级 confirmed 后 PATCH 返回码|409|409|tests/test_ac3_confirmed_409.py::test_confirmed_field_is_readonly_even_in_open_contract
+AC3|字段 edited 后再次写入（只有 review_pending 可改）|409|409|tests/test_contract_api.py::test_pick_then_further_write_is_409
 AC4|PATCH 触发 block 后 block_issue_count|1|1|tests/test_ac4_issues_refresh.py::test_patch_creates_block_issue_for_new_value
-AC4|PATCH 修正后 block_issue_count|0|0|tests/test_ac4_issues_refresh.py::test_patch_clears_issue_when_value_fixed
+AC4|存量 block 问题在一次合法修改后消失|0|0|tests/test_ac4_issues_refresh.py::test_patch_clears_issue_when_value_fixed
 AC4|PATCH 响应 issues 与随后 GET issues 序列|完全一致|完全一致|tests/test_ac4_issues_refresh.py::test_patch_creates_block_issue_for_new_value
 AC4|日期反序问题随最新值消失|问题消失|问题消失|tests/test_ac4_issues_refresh.py::test_patch_date_creates_order_issue
 全量|pytest 用例数|51|51|docs/test-run.txt

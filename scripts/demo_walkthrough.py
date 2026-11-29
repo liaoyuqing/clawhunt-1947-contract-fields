@@ -96,11 +96,11 @@ def main() -> int:
     )
 
     show(
-        "4) PATCH money_fen 传小数 -> 422",
+        "4) PATCH money_fen 传小数 -> 422（换一个仍是 review_pending 的字段）",
         client.patch(
-            f"{base}/deposit_fen",
+            f"{base}/total_amount_fen",
             json={"value": 7000.5, "reason": "演示：小数金额"},
-            headers={**AUTH, "If-Match": str(deposit["version"] + 1)},
+            headers={**AUTH, "If-Match": "1"},
         ),
     )
 

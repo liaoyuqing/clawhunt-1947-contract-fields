@@ -138,6 +138,20 @@ def assert_editable(contract: Contract) -> None:
         )
 
 
+def assert_version(field: ContractField, expected_version: int) -> None:
+    """乐观锁前置判断：If-Match 与当前 version 不一致即 412。"""
+    if field.version != expected_version:
+        raise _error(
+            "version_conflict",
+            f"字段 {field.field_key} 已被其他请求修改，当前 version={field.version}",
+            status.HTTP_412_PRECONDITION_FAILED,
+            field_key=field.field_key,
+            current_version=field.version,
+            expected_version=expected_version,
+            current_value=field.value_normalized,
+        )
+
+
 def _append_history(
     session: Session,
     field: ContractField,
@@ -189,6 +203,8 @@ def _conditional_write(
             ContractField.id == field.id,
             ContractField.contract_id == contract.id,
             ContractField.version == expected_version,
+            # 需求原文：只有 review_pending 状态可修改。edited/confirmed 一律不改。
+            ContractField.review_state == "review_pending",
             ContractField.deleted_at.is_(None),
         )
         .values(version=expected_version + 1, **values)
@@ -198,16 +214,30 @@ def _conditional_write(
 
 
 def _conflict(session: Session, field: ContractField, expected_version: int) -> HTTPException:
-    """写失败后回读当前状态，区分 412（版本冲突）与 409（字段已定稿）。"""
+    """写失败后回读当前状态，区分 412（版本冲突）与 409（字段状态不可改）。
+
+    顺序有意为之：先判版本，保证并发场景下后到者稳定拿到 412（AC2）；
+    版本一致而写失败，才说明是状态不允许（edited/confirmed）。
+    """
     session.expire_all()
     current = session.get(ContractField, field.id)
-    if current is not None and current.review_state == "confirmed":
+    if current is not None and current.version == expected_version and current.review_state != "review_pending":
+        if current.review_state == "confirmed":
+            return _error(
+                "field_confirmed_readonly",
+                f"字段 {current.field_key} 已是 confirmed 状态，只有 review_pending 状态可修改",
+                status.HTTP_409_CONFLICT,
+                field_key=current.field_key,
+                current_version=current.version,
+                current_state=current.review_state,
+            )
         return _error(
-            "field_confirmed_readonly",
-            f"字段 {current.field_key} 已是 confirmed 状态，需重新开启核对才能修改",
+            "field_state_not_modifiable",
+            f"字段 {current.field_key} 当前为 {current.review_state}，只有 review_pending 状态可修改",
             status.HTTP_409_CONFLICT,
             field_key=current.field_key,
             current_version=current.version,
+            current_state=current.review_state,
         )
     current_version = current.version if current is not None else None
     current_value = current.value_normalized if current is not None else None
@@ -223,13 +253,24 @@ def _conflict(session: Session, field: ContractField, expected_version: int) -> 
 
 
 def _assert_field_editable(field: ContractField) -> None:
+    """需求原文：只有 review_pending 状态可修改，否则 409。"""
+    if field.review_state == "review_pending":
+        return
     if field.review_state == "confirmed":
         raise _error(
             "field_confirmed_readonly",
-            f"字段 {field.field_key} 已是 confirmed 状态，需重新开启核对才能修改",
+            f"字段 {field.field_key} 已是 confirmed 状态，只有 review_pending 状态可修改",
             status.HTTP_409_CONFLICT,
             field_key=field.field_key,
+            current_state=field.review_state,
         )
+    raise _error(
+        "field_state_not_modifiable",
+        f"字段 {field.field_key} 当前为 {field.review_state}，只有 review_pending 状态可修改",
+        status.HTTP_409_CONFLICT,
+        field_key=field.field_key,
+        current_state=field.review_state,
+    )
 
 
 def _finish(session: Session, contract: Contract, field: ContractField, trigger: str) -> ContractField:
@@ -257,6 +298,9 @@ def apply_patch(
     actor: str,
 ) -> ContractField:
     assert_editable(contract)
+    # 先判版本再判状态：If-Match 过期属于并发冲突，必须稳定返回 412（AC2），
+    # 不能被「字段已被别人改过 so 状态是 edited」盖成 409。
+    assert_version(field, expected_version)
     _assert_field_editable(field)
 
     try:
@@ -314,12 +358,14 @@ def apply_accept(
     actor: str,
 ) -> ContractField:
     assert_editable(contract)
-    if field.review_state == "confirmed":
+    assert_version(field, expected_version)
+    if field.review_state != "review_pending":
         raise _error(
-            "already_confirmed",
-            f"字段 {field.field_key} 已是 confirmed 状态",
+            "field_state_not_modifiable",
+            f"字段 {field.field_key} 当前为 {field.review_state}，只有 review_pending 状态可操作",
             status.HTTP_409_CONFLICT,
             field_key=field.field_key,
+            current_state=field.review_state,
         )
 
     state_before = field.review_state
@@ -357,6 +403,7 @@ def apply_pick(
     actor: str,
 ) -> ContractField:
     assert_editable(contract)
+    assert_version(field, expected_version)
     _assert_field_editable(field)
 
     candidates = list(field.candidates or [])[:MAX_CANDIDATES]

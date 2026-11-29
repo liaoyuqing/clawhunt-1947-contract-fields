@@ -102,7 +102,8 @@ def test_pick_out_of_range_returns_422(client, auth, contract_id):
     assert resp.json()["detail"]["code"] == "candidate_index_out_of_range"
 
 
-def test_pick_write_then_accept_flow(client, auth, contract_id):
+def test_pick_then_further_write_is_409(client, auth, contract_id):
+    """pick 之后字段变 edited；按需求原文「只有 review_pending 可修改」，后续写入必须 409。"""
     field = find_field(client.get(fields_url(contract_id), headers=auth).json(), "total_amount_fen")
     picked = client.post(
         field_url(contract_id, "total_amount_fen") + "/pick",
@@ -112,14 +113,36 @@ def test_pick_write_then_accept_flow(client, auth, contract_id):
     assert picked.status_code == 200, picked.text
     assert picked.json()["field"]["value_normalized"] == "2400000"
     assert picked.json()["field"]["review_state"] == "edited"
+    new_version = picked.json()["field"]["version"]
 
     accepted = client.post(
         field_url(contract_id, "total_amount_fen") + "/accept",
-        headers={**auth, "If-Match": str(picked.json()["field"]["version"])},
+        headers={**auth, "If-Match": str(new_version)},
     )
-    assert accepted.status_code == 200, accepted.text
-    assert accepted.json()["field"]["review_state"] == "confirmed"
-    assert accepted.json()["summary"]["confirmed_count"] == 1
+    assert accepted.status_code == 409
+    assert accepted.json()["detail"]["code"] == "field_state_not_modifiable"
+
+    patched = client.patch(
+        field_url(contract_id, "total_amount_fen"),
+        json={"value": 2400000, "reason": "second edit"},
+        headers={**auth, "If-Match": str(new_version)},
+    )
+    assert patched.status_code == 409
+    assert patched.json()["detail"]["code"] == "field_state_not_modifiable"
+
+
+def test_edited_field_is_not_modifiable(client, auth, contract_id):
+    """示例数据里 payment_terms 已是 edited：按需求原文只有 review_pending 可改，写入必须 409。"""
+    field = find_field(client.get(fields_url(contract_id), headers=auth).json(), "payment_terms")
+    assert field["review_state"] == "edited"
+
+    resp = client.patch(
+        field_url(contract_id, "payment_terms"),
+        json={"value": "按月预付", "reason": "再改一次"},
+        headers={**auth, "If-Match": str(field["version"])},
+    )
+    assert resp.status_code == 409, resp.text
+    assert resp.json()["detail"]["code"] == "field_state_not_modifiable"
 
 
 def test_unknown_field_returns_404(client, auth, contract_id):
