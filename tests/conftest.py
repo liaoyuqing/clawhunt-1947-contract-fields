@@ -4,6 +4,7 @@ import itertools
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -24,9 +25,34 @@ from app.seed import (  # noqa: E402
     seed_demo,
 )
 
-REVIEWER_TOKEN = "dev-reviewer-token"
-VIEWER_TOKEN = "dev-readonly-token"
-OTHER_ORG_TOKEN = "dev-other-org-token"
+# 令牌在每次测试会话中现生成，不写死、不落库、不进仓库。
+REVIEWER_TOKEN = f"rt-{uuid.uuid4().hex}"
+VIEWER_TOKEN = f"ro-{uuid.uuid4().hex}"
+OTHER_ORG_TOKEN = f"oo-{uuid.uuid4().hex}"
+
+_IAM_ENV = {
+    REVIEWER_TOKEN: {
+        "subject": "u-demo-reviewer",
+        "display_name": "Demo Reviewer",
+        "org_ids": [DEMO_ORG_ID],
+        "scopes": ["doc.contract.review"],
+    },
+    VIEWER_TOKEN: {
+        "subject": "u-demo-viewer",
+        "display_name": "Demo Viewer",
+        "org_ids": [DEMO_ORG_ID],
+        "scopes": ["doc.contract.read"],
+    },
+    OTHER_ORG_TOKEN: {
+        "subject": "u-other-org",
+        "display_name": "Other Org Reviewer",
+        "org_ids": [OTHER_ORG_ID],
+        "scopes": ["doc.contract.review"],
+    },
+}
+
+# 在导入 app.iam 之前就配好环境变量（模块无内置默认值，配置缺失会直接抛错）。
+os.environ["IAM_STUB_TOKENS"] = json.dumps(_IAM_ENV, ensure_ascii=False)
 
 _counter = itertools.count(1)
 

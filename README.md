@@ -139,15 +139,7 @@ PATCH / accept / pick 落库后都会调用 `app/strategy.py::run_recount`：
 
 真实接入时只替换 `resolve_token()`：换成向 S2-IAM 校验 access token 的调用，返回同样的 `AuthContext`，接口层代码无需改动。
 
-本地桩令牌（演示用，**仅存在于本地**，从环境变量 `IAM_STUB_TOKENS` 读取）：
-
-| 令牌 | 权限 | 用途 |
-| --- | --- | --- |
-| `dev-reviewer-token` | `doc.contract.review` | 正常读写 |
-| `dev-readonly-token` | `doc.contract.read` | 验证 403 |
-| `dev-other-org-token` | `doc.contract.review`，但 org 不同 | 验证 404 |
-
-## 8. 运行
+### 桩令牌怎么来## 8. 运行
 
 需要 Python 3.11+。
 
@@ -227,4 +219,3 @@ scripts/         seed_demo / demo_walkthrough / export_openapi
 5. **重算是同步内联执行**的：单份合同问题数量不大时没问题；真实环境合同字段上千时应改为异步任务，`RecountJob` 表就是为此预留的。
 6. **并发用例基于 SQLite + WAL**跑通。换成 PostgreSQL 16 时同一份代码走 `UPDATE ... WHERE version = n`，语义一致；建议在 PG 上再跑一遍 `tests/test_ac2_concurrent_412.py` 做交叉验证。
 7. 测试与演示数据**全部虚构**，不含任何真实企业名称、统一社会信用代码或个人信息。
-

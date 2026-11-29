@@ -2,7 +2,7 @@
 ### 1) GET 字段列表
 status: 200
 {
-  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "contract_id": "c62564d9-8005-40e6-a39e-062ec9a2ba68",
   "contract_status": "review_pending",
   "contract_version": 1,
   "fields": [
@@ -31,7 +31,7 @@ status: 200
       "candidates": [],
       "sort_order": 0,
       "version": 1,
-      "updated_at": "2026-11-29T14:08:09.904239"
+      "updated_at": "2026-11-29T14:33:25.962980"
     },
     {
       "key": "uscc",
@@ -60,7 +60,7 @@ status: 200
       "candidates": [],
       "sort_order": 1,
       "version": 1,
-      "updated_at": "2026-11-29T14:08:09.904239"
+      "updated_at": "2026-11-29T14:33:25.962980"
     },
     {
       "key": "signing_date",
@@ -87,7 +87,7 @@ status: 200
       "candidates": [],
       "sort_order": 2,
       "version": 1,
-      "updated_at": "2026-11-29T14:08:09.904239"
+      "updated_at": "2026-11-29T14:33:25.962980"
     },
     {
       "key": "effective_date",
@@ -113,7 +113,7 @@ status: 200
 ### 2) PATCH deposit_fen 超过合同总额 -> 422 之外的正常写入并产生 block 问题
 status: 200
 {
-  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "contract_id": "c62564d9-8005-40e6-a39e-062ec9a2ba68",
   "field": {
     "key": "deposit_fen",
     "display_name": "押金（分）",
@@ -152,14 +152,14 @@ status: 200
     ],
     "sort_order": 5,
     "version": 2,
-    "updated_at": "2026-11-29T14:08:10.002186"
+    "updated_at": "2026-11-29T14:33:26.013549"
   },
   "changed": true,
   "history_appended": true,
   "recount_triggered": true,
   "validation_issues": [
     {
-      "id": "d99a96b0-884c-55cd-a5b8-c172f5e0ae33",
+      "id": "95915d40-27b4-51a9-aae2-9d89ffb39a32",
       "field_key": "deposit_fen",
       "code": "deposit_exceeds_total",
       "severity": "block",
@@ -175,7 +175,7 @@ status: 200
     "block_issue_count": 1,
     "warn_issue_count": 0
   },
-  "generated_at": "2026-11-29T14:08:10.023775Z"
+  "generated_at": "2026-11-29T14:33:26.035108Z"
 }
 
 ### 3) 同一旧版本重复 PATCH -> 412
@@ -206,7 +206,7 @@ status: 422
 ### 5) POST accept 接受当前值 -> review_state=confirmed
 status: 200
 {
-  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "contract_id": "c62564d9-8005-40e6-a39e-062ec9a2ba68",
   "field": {
     "key": "commission_rate_bp",
     "display_name": "佣金比例（万分比）",
@@ -253,14 +253,14 @@ status: 200
     ],
     "sort_order": 6,
     "version": 2,
-    "updated_at": "2026-11-29T14:08:10.094499"
+    "updated_at": "2026-11-29T14:33:26.061170"
   },
   "changed": true,
   "history_appended": true,
   "recount_triggered": true,
   "validation_issues": [
     {
-      "id": "d99a96b0-884c-55cd-a5b8-c172f5e0ae33",
+      "id": "95915d40-27b4-51a9-aae2-9d89ffb39a32",
       "field_key": "deposit_fen",
       "code": "deposit_exceeds_total",
       "severity": "block",
@@ -276,13 +276,13 @@ status: 200
     "block_issue_count": 1,
     "warn_issue_count": 0
   },
-  "generated_at": "2026-11-29T14:08:10.135117Z"
+  "generated_at": "2026-11-29T14:33:26.071702Z"
 }
 
 ### 6) POST pick 选用第 2 个备选值 -> 回到 edited 且触发重算
 status: 200
 {
-  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "contract_id": "c62564d9-8005-40e6-a39e-062ec9a2ba68",
   "field": {
     "key": "total_amount_fen",
     "display_name": "合同总额（分）",
@@ -321,14 +321,14 @@ status: 200
     ],
     "sort_order": 4,
     "version": 2,
-    "updated_at": "2026-11-29T14:08:10.145158"
+    "updated_at": "2026-11-29T14:33:26.079705"
   },
   "changed": true,
   "history_appended": true,
   "recount_triggered": true,
   "validation_issues": [
     {
-      "id": "d99a96b0-884c-55cd-a5b8-c172f5e0ae33",
+      "id": "95915d40-27b4-51a9-aae2-9d89ffb39a32",
       "field_key": "deposit_fen",
       "code": "deposit_exceeds_total",
       "severity": "block",
@@ -344,5 +344,5 @@ status: 200
     "block_issue_count": 1,
     "warn_issue_count": 0
   },
-  "generated_at": "2026-11-29T14:08:10.157846Z"
+  "generated_at": "2026-11-29T14:33:26.091804Z"
 }

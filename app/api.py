@@ -20,7 +20,7 @@ from .schemas import (
     PickCandidateRequest,
     SummaryOut,
 )
-from .service import FLAG_LOW_CONFIDENCE, MAX_CANDIDATES
+from .service import FLAG_LOW_CONFIDENCE, MAX_CANDIDATES, validate_contract_id, validate_field_key
 
 router = APIRouter(prefix="/api/doc/contracts", tags=["doc-contract-fields"])
 
@@ -93,7 +93,7 @@ def get_contract_fields(
     session: Session = Depends(get_db),
     actor: AuthContext = Depends(require_scope),
 ) -> FieldsResponse:
-    contract = service.load_contract(session, contract_id, actor.org_ids)
+    contract = service.load_contract(session, validate_contract_id(contract_id), actor.org_ids)
     fields, issues = _snapshot(session, contract)
     etag = f'"contract-{contract.id}-{sum(field.version for field in fields)}-{len(issues)}"'
     response.headers["ETag"] = etag
@@ -150,8 +150,8 @@ def patch_contract_field(
     session: Session = Depends(get_db),
     actor: AuthContext = Depends(require_scope),
 ) -> FieldMutationResponse:
-    contract = service.load_contract(session, contract_id, actor.org_ids)
-    field = service.load_field(session, contract, field_key)
+    contract = service.load_contract(session, validate_contract_id(contract_id), actor.org_ids)
+    field = service.load_field(session, contract, validate_field_key(field_key))
     expected = service.parse_if_match(if_match)
     location = payload.location.model_dump() if payload.location else None
     service.apply_patch(
@@ -180,8 +180,8 @@ def accept_contract_field(
     session: Session = Depends(get_db),
     actor: AuthContext = Depends(require_scope),
 ) -> FieldMutationResponse:
-    contract = service.load_contract(session, contract_id, actor.org_ids)
-    field = service.load_field(session, contract, field_key)
+    contract = service.load_contract(session, validate_contract_id(contract_id), actor.org_ids)
+    field = service.load_field(session, contract, validate_field_key(field_key))
     expected = service.parse_if_match(if_match)
     service.apply_accept(session, contract, field, expected_version=expected, actor=_actor_id(actor))
     return _mutation_response(session, contract, field, changed=True, response=response)
@@ -201,8 +201,8 @@ def pick_contract_field_candidate(
     session: Session = Depends(get_db),
     actor: AuthContext = Depends(require_scope),
 ) -> FieldMutationResponse:
-    contract = service.load_contract(session, contract_id, actor.org_ids)
-    field = service.load_field(session, contract, field_key)
+    contract = service.load_contract(session, validate_contract_id(contract_id), actor.org_ids)
+    field = service.load_field(session, contract, validate_field_key(field_key))
     expected = service.parse_if_match(if_match)
     service.apply_pick(
         session,

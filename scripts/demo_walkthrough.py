@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +23,20 @@ from app.db import Base, build_engine, get_db  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.seed import seed_demo  # noqa: E402
 
-AUTH = {"Authorization": "Bearer dev-reviewer-token"}
+# 走查用的令牌现生成并通过环境变量注入，仓库内不出现任何令牌字面量。
+DEMO_ORG = "11111111-1111-4111-8111-111111111111"
+REVIEW_TOKEN = f"rt-{uuid.uuid4().hex}"
+os.environ["IAM_STUB_TOKENS"] = json.dumps(
+    {
+        REVIEW_TOKEN: {
+            "subject": "u-demo-reviewer",
+            "display_name": "Demo Reviewer",
+            "org_ids": [DEMO_ORG],
+            "scopes": ["doc.contract.review"],
+        }
+    }
+)
+AUTH = {"Authorization": f"Bearer {REVIEW_TOKEN}"}
 
 
 def show(title: str, response) -> dict:

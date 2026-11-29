@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
@@ -8,10 +9,32 @@ from sqlalchemy.orm import Session
 
 from .models import Contract, ContractField, FieldHistory, ValidationIssue
 from .strategy import run_recount
+from .settings import CONTRACT_ID_PATTERN, FIELD_KEY_PATTERN
 from .validators import FieldValueError, normalize_value
 
 FLAG_LOW_CONFIDENCE = 0.60
 MAX_CANDIDATES = 3
+
+_CONTRACT_ID_RE = re.compile(CONTRACT_ID_PATTERN)
+_FIELD_KEY_RE = re.compile(FIELD_KEY_PATTERN)
+
+
+def validate_contract_id(raw: str) -> str:
+    """路径参数在进入任何查询前先做 UUID 格式白名单校验，拒绝异常输入。"""
+    if not _CONTRACT_ID_RE.match(raw or ""):
+        raise _error("invalid_contract_id", "contract_id 必须是标准 UUID", status.HTTP_422_UNPROCESSABLE_ENTITY)
+    return raw.lower()
+
+
+def validate_field_key(raw: str) -> str:
+    """field_key 只允许小写字母开头的 [a-z0-9_]，长度 ≤ 64，避免任意串直达 SQL 与日志。"""
+    if not _FIELD_KEY_RE.match(raw or ""):
+        raise _error(
+            "invalid_field_key",
+            "field_key 只允许小写字母或数字组成的标识符（≤64 字符）",
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
+    return raw
 
 
 def _error(code: str, message: str, http_status: int, **extra) -> HTTPException:

@@ -8,21 +8,14 @@ APP_VERSION = "1.0.0"
 # 数据库地址只从环境变量读取；本地默认 SQLite，生产走 PostgreSQL 16。
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+pysqlite:///./doc_contracts.db")
 
-# S2-IAM 桩：真实部署由 S2-IAM 签发的主体信息注入，这里从环境变量读取 JSON。
-# 结构：{token: {subject, display_name, org_ids: [uuid...], scopes: [...]}}
-IAM_STUB_JSON = os.getenv(
-    "IAM_STUB_TOKENS",
-    "{\"dev-reviewer-token\": {\"subject\": \"u-demo-reviewer\", \"display_name\": \"Demo Reviewer\", "
-    "\"org_ids\": [\"11111111-1111-4111-8111-111111111111\"], "
-    "\"scopes\": [\"doc.contract.review\"]},"
-    "\"dev-readonly-token\": {\"subject\": \"u-demo-viewer\", \"display_name\": \"Demo Viewer\", "
-    "\"org_ids\": [\"11111111-1111-4111-8111-111111111111\"], "
-    "\"scopes\": [\"doc.contract.read\"]},"
-    "\"dev-other-org-token\": {\"subject\": \"u-other-org\", \"display_name\": \"Other Org Reviewer\", "
-    "\"org_ids\": [\"99999999-9999-4999-8999-999999999999\"], "
-    "\"scopes\": [\"doc.contract.review\"]}}",
-)
+# S2-IAM 桩令牌表：只从环境变量 IAM_STUB_TOKENS 读取，仓库内不内置任何令牌。
+# 未配置时服务拒绝启动（见 app/iam.py::validate_config），避免用默认凭据跑起来。
+IAM_STUB_ENV = "IAM_STUB_TOKENS"
 
 REQUIRED_SCOPE = "doc.contract.review"
 MAX_CANDIDATES = 3
-MAX_IF_MATCH_ATTEMPTS = 1
+
+# field_key / contract_id 的格式白名单：路径参数在进入查询前先过正则。
+FIELD_KEY_PATTERN = r"^[a-z][a-z0-9_]{0,63}$"
+CONTRACT_ID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+
