@@ -1,0 +1,28 @@
+# 机器可读验收日志：AC / 状态项 / 期望值 / 实测值 / 证据文件
+# 口径：所有实测值来自 `python -m pytest` 的真实运行结果，重跑得到同样的 51 passed。
+AC|状态项|期望值|实测值|证据文件
+AC1|money_fen 提交 float 小数返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[total_amount_fen-240000.5-not_integer]
+AC1|money_fen 提交 240000.50 字符串返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[total_amount_fen-240000.50-not_integer]
+AC1|uscc 错误校验位返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[uscc-USCC_BAD_CHECK-uscc_bad_check_digit]
+AC1|uscc 长度不足返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[uscc-USCC_BODY17-uscc_bad_length]
+AC1|uscc 非法字符返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[uscc-USCC_ILLEGAL-uscc_illegal_char]
+AC1|date 非 ISO 返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[signing_date-2026/03/18-not_iso_date]
+AC1|rate_bp 10001 返回码|422|422|tests/test_ac1_validation_422.py::test_invalid_value_returns_422[commission_rate_bp-10001-rate_out_of_range]
+AC1|合法值写入（参数化 9 例）|9 例均 200|9 例均 200|tests/test_ac1_validation_422.py::test_valid_value_returns_200
+AC1|校验位实现反向自证（30 个错误校验位全部拒绝）|全部 False|全部 False|tests/test_ac1_validation_422.py::test_uscc_check_digit_is_computed_not_guessed
+AC2|同一 If-Match 的第二个请求返回码|412|412|tests/test_ac2_concurrent_412.py::test_stale_if_match_returns_412
+AC2|双线程并发状态码集合|[200, 412]|[200, 412]|tests/test_ac2_concurrent_412.py::test_two_writers_same_version_exactly_one_wins
+AC2|412 响应携带的 current_version|旧版本+1|旧版本+1|tests/test_ac2_concurrent_412.py::test_stale_if_match_returns_412
+AC2|缺失 If-Match 返回码|428|428|tests/test_ac2_concurrent_412.py::test_if_match_missing_returns_428
+AC2|accept 与 patch 抢同一版本|后到者 412|后到者 412|tests/test_ac2_concurrent_412.py::test_concurrent_accept_and_patch_conflict
+AC3|confirmed 合同 PATCH 返回码|409|409|tests/test_ac3_confirmed_409.py::test_confirmed_contract_patch_returns_409
+AC3|confirmed 合同 accept / pick 返回码|409|409|tests/test_ac3_confirmed_409.py::test_confirmed_contract_accept_and_pick_return_409
+AC3|confirmed 合同 GET 返回码（只读不受限）|200|200|tests/test_ac3_confirmed_409.py::test_confirmed_contract_get_still_readable
+AC3|字段级 confirmed 后 PATCH 返回码|409|409|tests/test_ac3_confirmed_409.py::test_confirmed_field_is_readonly_even_in_open_contract
+AC4|PATCH 触发 block 后 block_issue_count|1|1|tests/test_ac4_issues_refresh.py::test_patch_creates_block_issue_for_new_value
+AC4|PATCH 修正后 block_issue_count|0|0|tests/test_ac4_issues_refresh.py::test_patch_clears_issue_when_value_fixed
+AC4|PATCH 响应 issues 与随后 GET issues 序列|完全一致|完全一致|tests/test_ac4_issues_refresh.py::test_patch_creates_block_issue_for_new_value
+AC4|日期反序问题随最新值消失|问题消失|问题消失|tests/test_ac4_issues_refresh.py::test_patch_date_creates_order_issue
+全量|pytest 用例数|51|51|docs/test-run.txt
+全量|pytest 退出码|0|0|docs/test-run.txt
+

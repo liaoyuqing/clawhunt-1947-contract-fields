@@ -1,0 +1,348 @@
+﻿
+### 1) GET 字段列表
+status: 200
+{
+  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "contract_status": "review_pending",
+  "contract_version": 1,
+  "fields": [
+    {
+      "key": "party_name",
+      "display_name": "乙方名称",
+      "value_type": "text",
+      "value_normalized": "示例智造科技有限公司",
+      "value_raw": "示例智造科技有限公司",
+      "confidence": 0.94,
+      "review_state": "review_pending",
+      "flags": [],
+      "location": {
+        "page": 1,
+        "bboxes": [
+          [
+            0.12,
+            0.24,
+            0.48,
+            0.27
+          ]
+        ],
+        "char_start": 118,
+        "char_end": 128
+      },
+      "candidates": [],
+      "sort_order": 0,
+      "version": 1,
+      "updated_at": "2026-11-29T14:08:09.904239"
+    },
+    {
+      "key": "uscc",
+      "display_name": "统一社会信用代码",
+      "value_type": "uscc",
+      "value_normalized": "91310000MA1FL7X2QA",
+      "value_raw": "91310000MA1FL7X2QA",
+      "confidence": 0.71,
+      "review_state": "review_pending",
+      "flags": [
+        "low_confidence"
+      ],
+      "location": {
+        "page": 1,
+        "bboxes": [
+          [
+            0.12,
+            0.28,
+            0.42,
+            0.31
+          ]
+        ],
+        "char_start": 130,
+        "char_end": 148
+      },
+      "candidates": [],
+      "sort_order": 1,
+      "version": 1,
+      "updated_at": "2026-11-29T14:08:09.904239"
+    },
+    {
+      "key": "signing_date",
+      "display_name": "签署日期",
+      "value_type": "date",
+      "value_normalized": "2026-03-18",
+      "value_raw": "二〇二六年三月十八日",
+      "confidence": 0.88,
+      "review_state": "review_pending",
+      "flags": [],
+      "location": {
+        "page": 4,
+        "bboxes": [
+          [
+            0.62,
+            0.81,
+            0.78,
+            0.84
+          ]
+        ],
+        "char_start": 2044,
+        "char_end": 2054
+      },
+      "candidates": [],
+      "sort_order": 2,
+      "version": 1,
+      "updated_at": "2026-11-29T14:08:09.904239"
+    },
+    {
+      "key": "effective_date",
+      "display_name": "生效日期",
+      "value_type": "date",
+      "value_normalized": "2026-04-01",
+      "value_raw": "2026年4月1日",
+      "confidence": 0.83,
+      "review_state": "review_pending",
+      "flags": [],
+      "location": {
+        "page": 1,
+        "bboxes": [
+          [
+            0.14,
+            0.66,
+            0.34,
+            0.69
+          ]
+        ],
+     
+
+### 2) PATCH deposit_fen 超过合同总额 -> 422 之外的正常写入并产生 block 问题
+status: 200
+{
+  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "field": {
+    "key": "deposit_fen",
+    "display_name": "押金（分）",
+    "value_type": "money_fen",
+    "value_normalized": "25000000",
+    "value_raw": "25000000",
+    "confidence": 0.66,
+    "review_state": "edited",
+    "flags": [],
+    "location": {
+      "page": 2,
+      "bboxes": [
+        [
+          0.4,
+          0.31,
+          0.6,
+          0.34
+        ]
+      ],
+      "char_start": 940,
+      "char_end": 950
+    },
+    "candidates": [
+      {
+        "value_normalized": "7200000",
+        "value_raw": "¥72,000.00",
+        "confidence": 0.66,
+        "source": "ocr"
+      },
+      {
+        "value_normalized": "720000",
+        "value_raw": "¥7,200.00",
+        "confidence": 0.22,
+        "source": "rule"
+      }
+    ],
+    "sort_order": 5,
+    "version": 2,
+    "updated_at": "2026-11-29T14:08:10.002186"
+  },
+  "changed": true,
+  "history_appended": true,
+  "recount_triggered": true,
+  "validation_issues": [
+    {
+      "id": "d99a96b0-884c-55cd-a5b8-c172f5e0ae33",
+      "field_key": "deposit_fen",
+      "code": "deposit_exceeds_total",
+      "severity": "block",
+      "message": "押金金额大于合同总额",
+      "status": "open"
+    }
+  ],
+  "summary": {
+    "field_count": 8,
+    "flagged_count": 2,
+    "confirmed_count": 0,
+    "pending_count": 8,
+    "block_issue_count": 1,
+    "warn_issue_count": 0
+  },
+  "generated_at": "2026-11-29T14:08:10.023775Z"
+}
+
+### 3) 同一旧版本重复 PATCH -> 412
+status: 412
+{
+  "detail": {
+    "code": "version_conflict",
+    "message": "字段 deposit_fen 已被其他请求修改，当前 version=2",
+    "field_key": "deposit_fen",
+    "current_version": 2,
+    "expected_version": 1,
+    "current_value": "25000000"
+  }
+}
+
+### 4) PATCH money_fen 传小数 -> 422
+status: 422
+{
+  "detail": {
+    "code": "not_integer",
+    "message": "金额以分为单位的整数保存，不接受小数：7000.5",
+    "field_key": "deposit_fen",
+    "value_type": "money_fen",
+    "submitted": "7000.5"
+  }
+}
+
+### 5) POST accept 接受当前值 -> review_state=confirmed
+status: 200
+{
+  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "field": {
+    "key": "commission_rate_bp",
+    "display_name": "佣金比例（万分比）",
+    "value_type": "rate_bp",
+    "value_normalized": "350",
+    "value_raw": "3.5%",
+    "confidence": 0.58,
+    "review_state": "confirmed",
+    "flags": [
+      "low_confidence"
+    ],
+    "location": {
+      "page": 3,
+      "bboxes": [
+        [
+          0.2,
+          0.44,
+          0.36,
+          0.47
+        ]
+      ],
+      "char_start": 1580,
+      "char_end": 1584
+    },
+    "candidates": [
+      {
+        "value_normalized": "350",
+        "value_raw": "3.5%",
+        "confidence": 0.58,
+        "source": "ocr"
+      },
+      {
+        "value_normalized": "300",
+        "value_raw": "3.0%",
+        "confidence": 0.35,
+        "source": "cross_ref"
+      },
+      {
+        "value_normalized": "500",
+        "value_raw": "5.0%",
+        "confidence": 0.12,
+        "source": "rule"
+      }
+    ],
+    "sort_order": 6,
+    "version": 2,
+    "updated_at": "2026-11-29T14:08:10.094499"
+  },
+  "changed": true,
+  "history_appended": true,
+  "recount_triggered": true,
+  "validation_issues": [
+    {
+      "id": "d99a96b0-884c-55cd-a5b8-c172f5e0ae33",
+      "field_key": "deposit_fen",
+      "code": "deposit_exceeds_total",
+      "severity": "block",
+      "message": "押金金额大于合同总额",
+      "status": "open"
+    }
+  ],
+  "summary": {
+    "field_count": 8,
+    "flagged_count": 2,
+    "confirmed_count": 1,
+    "pending_count": 7,
+    "block_issue_count": 1,
+    "warn_issue_count": 0
+  },
+  "generated_at": "2026-11-29T14:08:10.135117Z"
+}
+
+### 6) POST pick 选用第 2 个备选值 -> 回到 edited 且触发重算
+status: 200
+{
+  "contract_id": "52f18185-bc9c-4b63-8294-00f2a39ae982",
+  "field": {
+    "key": "total_amount_fen",
+    "display_name": "合同总额（分）",
+    "value_type": "money_fen",
+    "value_normalized": "2400000",
+    "value_raw": "¥24,000.00",
+    "confidence": 0.41,
+    "review_state": "edited",
+    "flags": [],
+    "location": {
+      "page": 2,
+      "bboxes": [
+        [
+          0.4,
+          0.18,
+          0.62,
+          0.21
+        ]
+      ],
+      "char_start": 812,
+      "char_end": 823
+    },
+    "candidates": [
+      {
+        "value_normalized": "24000000",
+        "value_raw": "人民币贰拾肆万元整",
+        "confidence": 0.78,
+        "source": "ocr"
+      },
+      {
+        "value_normalized": "2400000",
+        "value_raw": "¥24,000.00",
+        "confidence": 0.41,
+        "source": "rule"
+      }
+    ],
+    "sort_order": 4,
+    "version": 2,
+    "updated_at": "2026-11-29T14:08:10.145158"
+  },
+  "changed": true,
+  "history_appended": true,
+  "recount_triggered": true,
+  "validation_issues": [
+    {
+      "id": "d99a96b0-884c-55cd-a5b8-c172f5e0ae33",
+      "field_key": "deposit_fen",
+      "code": "deposit_exceeds_total",
+      "severity": "block",
+      "message": "押金金额大于合同总额",
+      "status": "open"
+    }
+  ],
+  "summary": {
+    "field_count": 8,
+    "flagged_count": 3,
+    "confirmed_count": 1,
+    "pending_count": 7,
+    "block_issue_count": 1,
+    "warn_issue_count": 0
+  },
+  "generated_at": "2026-11-29T14:08:10.157846Z"
+}

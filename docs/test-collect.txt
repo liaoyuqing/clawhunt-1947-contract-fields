@@ -1,0 +1,6 @@
+﻿tests/test_ac1_validation_422.py: 26
+tests/test_ac2_concurrent_412.py: 5
+tests/test_ac3_confirmed_409.py: 4
+tests/test_ac4_issues_refresh.py: 4
+tests/test_contract_api.py: 12
+
